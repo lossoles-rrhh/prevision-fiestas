@@ -68,9 +68,9 @@ function inicio(){
 function lista(){
   const m=mios(),y=scrollY;
   const fila=(i,d,k)=>`<div class="fila ${d.no?"off":""}"><b><small>${DIAS[k][0].split(" ")[0]}</small>${DIAS[k][0].split(" ")[1]}</b>
-    ${d.no?`<span class="cerr">No trabaja</span>`:T.map((t,j)=>`<input class="${j===2?"tn":""}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="3" placeholder="${t}" data-s="${i}" data-k="${k}" data-j="${j}" value="${d.v[j]}" aria-label="${esc(DATOS[i][0])} ${DIAS[k][1]} ${NOM[j]}">`).join("")}
+    ${d.no?`<span class="cerr">No trabaja</span>`:T.map((t,j)=>`<input class="${j===2?"tn":""}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="2" placeholder="${t}" data-s="${i}" data-k="${k}" data-j="${j}" value="${d.v[j]}" aria-label="${esc(DATOS[i][0])} ${DIAS[k][1]} ${NOM[j]}">`).join("")}
     <button class="x ${d.no?"sel":""}" data-s="${i}" data-no="${k}" aria-label="No trabaja ${DIAS[k][1]}">🚫</button></div>`;
-  app.innerHTML=`<h1>🎄 Previsión de fiestas</h1><p><b>${esc(S.sup)}</b>: completá tus <b>${m.length}</b> servicios. Poné cuántas personas van en cada turno (0 si no va nadie). Si un día no se trabaja, tocá 🚫.</p>
+  app.innerHTML=`<h1>🎄 Previsión de fiestas</h1><p><b>${esc(S.sup)}</b>: completá tus <b>${m.length}</b> servicios. Poné cuántas personas van en cada turno (0 si no va nadie). Al escribir, pasa sola a la casilla siguiente. Si un día no se trabaja, tocá 🚫.</p>
   <p id="prog" class="prog"></p>
   <div class="cab"><span></span><span>Mañana</span><span>Tarde</span><span>Noche</span><span></span></div>
   ${m.map(i=>{const x=R(i);return `<div class="card svc ${listo(i)?"ok":""}" id="c${i}"><h2><span>${listo(i)?"✅":"⬜"}</span> ${esc(DATOS[i][0])}</h2>
@@ -80,8 +80,15 @@ function lista(){
   <div class="card"><b>¿Falta un servicio?</b><select id="otro"><option value="">Agregar otro</option>${DATOS.map((s,i)=>m.includes(i)?"":`<option value="${i}">${esc(s[0])}</option>`).join("")}</select></div>
   <p class="err" id="err"></p><button id="atras">Cambiar nombre</button><div class="barra"><div><p id="prog2"></p><button class="main" id="rev">Revisar y enviar</button></div></div>`;
   const prog=()=>{const n=m.filter(listo).length,t=`Completaste ${n} de ${m.length}`;app.querySelector("#prog").textContent=t;app.querySelector("#prog2").textContent=(n===m.length?"✅ ":"")+t};prog();
-  on("input[data-s]","focus",e=>setTimeout(()=>e.select(),0));
-  app.querySelectorAll("input[data-s]").forEach((e,n,all)=>e.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();const s=all[n+1];s?s.focus():e.blur()}}));
+  on("input[data-s]","focus",e=>{e.dataset.f="1"});
+  on("input[data-s]","blur",e=>{delete e.dataset.f});
+  app.querySelectorAll("input[data-s]").forEach(e=>e.addEventListener("beforeinput",ev=>{if(e.dataset.f&&ev.inputType.startsWith("insert")){e.value=""}delete e.dataset.f}));
+  const todos=[...app.querySelectorAll("input[data-s]")];let espera;
+  const sig=e=>{clearTimeout(espera);if(document.activeElement!==e)return;const s=todos[todos.indexOf(e)+1];if(s){s.focus();s.scrollIntoView({block:"center",behavior:"smooth"})}else e.blur()};
+  todos.forEach(e=>{
+    e.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();sig(e)}});
+    e.addEventListener("input",()=>{clearTimeout(espera);const v=e.value.replace(/\D/g,"");if(v.length>=2)sig(e);else if(v.length===1)espera=setTimeout(()=>sig(e),1000)});
+  });
   const marca=i=>{const c=app.querySelector("#c"+i);c.classList.toggle("ok",!!listo(i));if(listo(i))c.classList.remove("falta");c.querySelector("h2 span").textContent=listo(i)?"✅":"⬜";prog()};
   on("input[data-s]","input",e=>{e.value=e.value.replace(/\D/g,"");R(+e.dataset.s).d[e.dataset.k].v[e.dataset.j]=e.value;guardar();marca(+e.dataset.s)});
   on("[data-no]","click",b=>{const d=R(+b.dataset.s).d[b.dataset.no];d.no=!d.no;lista()});
