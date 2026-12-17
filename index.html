@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Previsión de fiestas - Los Soles</title>
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:#eef4f6;color:#14262e;font-size:17px}
@@ -18,15 +18,22 @@ button,select{min-height:48px;padding:8px 12px;width:100%;margin:4px 0}
 .no.sel{background:#b3261e;color:#fff}
 textarea{width:100%;padding:8px;margin-top:6px}
 h2{font-size:16px;margin:0 0 6px}.svc.ok{border:2px solid #0b6e4f}.svc.falta{border:2px solid #b3261e}
-.cab,.fila{display:grid;grid-template-columns:62px 1fr 1fr 1fr 48px;gap:6px;align-items:center}
+.cab,.fila{display:grid;grid-template-columns:50px 1fr 1fr 1fr 46px;gap:6px;align-items:center}
 .cab{position:sticky;top:0;background:#eef4f6;padding:6px 12px;font-size:13px;font-weight:700;text-align:center;z-index:1}
-.fila{margin:5px 0}.fila b{font-size:13px}.fila input{height:46px;width:100%;text-align:center;font-size:20px;min-width:0}
+.fila{margin:6px 0}.fila b{font-size:15px;line-height:1.1;text-align:center}.fila b small{display:block;font-size:11px;font-weight:600;color:#5b7079}.fila input{height:46px;width:100%;text-align:center;font-size:20px;min-width:0}
 .fila .tn{background:#fff7a8}.x{min-height:46px;padding:0;margin:0}.x.sel{background:#b3261e}
 .cerr{grid-column:span 3;text-align:center;color:#b3261e;font-weight:700}.rep{min-height:40px;font-size:15px}
 .nota{font-size:13px;background:#fff1c2;padding:4px 6px;border-radius:6px}.prog{font-weight:700;color:#0b6e4f}
 .demo{background:#fff1c2;padding:8px;border-radius:8px;font-size:14px}
 .wa{display:block;text-align:center;background:#0b6e4f;color:#fff;font-weight:700;border-radius:10px;padding:13px;margin:8px 0;text-decoration:none}
 .err{color:#b3261e;font-weight:700}
+main{padding-bottom:110px}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 8px #0002;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.barra div{max-width:520px;margin:auto}.barra .main{margin:4px 0 0}
+.barra p{margin:0;text-align:center;font-weight:700;color:#0b6e4f}
+.res{background:#fff;border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 1px 4px #0002}
+.res h2{font-size:16px}.res .l{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #e3eaed;font-size:15px}
+.res .l b{white-space:nowrap}.res .no{color:#b3261e;font-weight:700}.res .ob{font-size:14px;color:#5b7079;margin-top:6px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:12px;background:#fff}
 td,th{border:1px solid #888;padding:4px 6px;white-space:nowrap;text-align:center}
 </style></head><body><main>
@@ -60,8 +67,8 @@ function inicio(){
 }
 function lista(){
   const m=mios(),y=scrollY;
-  const fila=(i,d,k)=>`<div class="fila ${d.no?"off":""}"><b>${DIAS[k][0]}</b>
-    ${d.no?`<span class="cerr">No trabaja</span>`:T.map((t,j)=>`<input class="${j===2?"tn":""}" inputmode="numeric" maxlength="3" placeholder="${t}" data-s="${i}" data-k="${k}" data-j="${j}" value="${d.v[j]}" aria-label="${esc(DATOS[i][0])} ${DIAS[k][1]} ${NOM[j]}">`).join("")}
+  const fila=(i,d,k)=>`<div class="fila ${d.no?"off":""}"><b><small>${DIAS[k][0].split(" ")[0]}</small>${DIAS[k][0].split(" ")[1]}</b>
+    ${d.no?`<span class="cerr">No trabaja</span>`:T.map((t,j)=>`<input class="${j===2?"tn":""}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="3" placeholder="${t}" data-s="${i}" data-k="${k}" data-j="${j}" value="${d.v[j]}" aria-label="${esc(DATOS[i][0])} ${DIAS[k][1]} ${NOM[j]}">`).join("")}
     <button class="x ${d.no?"sel":""}" data-s="${i}" data-no="${k}" aria-label="No trabaja ${DIAS[k][1]}">🚫</button></div>`;
   app.innerHTML=`<h1>🎄 Previsión de fiestas</h1><p><b>${esc(S.sup)}</b>: completá tus <b>${m.length}</b> servicios. Poné cuántas personas van en cada turno (0 si no va nadie). Si un día no se trabaja, tocá 🚫.</p>
   <p id="prog" class="prog"></p>
@@ -71,8 +78,10 @@ function lista(){
     <button class="rep" data-rep="${i}">Repetir el 24/12 en todas las fechas</button>
     <textarea rows="1" data-obs="${i}" placeholder="Observaciones (horarios, cambios)">${esc(x.obs)}</textarea></div>`}).join("")}
   <div class="card"><b>¿Falta un servicio?</b><select id="otro"><option value="">Agregar otro</option>${DATOS.map((s,i)=>m.includes(i)?"":`<option value="${i}">${esc(s[0])}</option>`).join("")}</select></div>
-  <p class="err" id="err"></p><button class="main" id="rev">Revisar y enviar</button><button id="atras">Cambiar nombre</button>`;
-  const prog=()=>{const n=m.filter(listo).length;app.querySelector("#prog").textContent=`Completaste ${n} de ${m.length}`};prog();
+  <p class="err" id="err"></p><button id="atras">Cambiar nombre</button><div class="barra"><div><p id="prog2"></p><button class="main" id="rev">Revisar y enviar</button></div></div>`;
+  const prog=()=>{const n=m.filter(listo).length,t=`Completaste ${n} de ${m.length}`;app.querySelector("#prog").textContent=t;app.querySelector("#prog2").textContent=(n===m.length?"✅ ":"")+t};prog();
+  on("input[data-s]","focus",e=>setTimeout(()=>e.select(),0));
+  app.querySelectorAll("input[data-s]").forEach((e,n,all)=>e.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();const s=all[n+1];s?s.focus():e.blur()}}));
   const marca=i=>{const c=app.querySelector("#c"+i);c.classList.toggle("ok",!!listo(i));if(listo(i))c.classList.remove("falta");c.querySelector("h2 span").textContent=listo(i)?"✅":"⬜";prog()};
   on("input[data-s]","input",e=>{e.value=e.value.replace(/\D/g,"");R(+e.dataset.s).d[e.dataset.k].v[e.dataset.j]=e.value;guardar();marca(+e.dataset.s)});
   on("[data-no]","click",b=>{const d=R(+b.dataset.s).d[b.dataset.no];d.no=!d.no;lista()});
@@ -85,21 +94,27 @@ function lista(){
 }
 function alerta(b,t){let e=b.parentNode.querySelector(".err");if(!e){e=document.createElement("p");e.className="err";b.after(e)}e.textContent=t}
 function mensaje(){
-  return "📋 *PREVISIÓN DE FIESTAS*\n👤 "+S.sup+"\n(Mañana / Tarde / Noche)\n"+mios().map(i=>"\n🏥 *"+DATOS[i][0]+"*\n"+
-    S.r[i].d.map((d,k)=>DIAS[k][0]+": "+(d.no?"No trabaja":d.v.join(" / "))).join("\n")+(S.r[i].obs.trim()?"\nObs: "+S.r[i].obs.trim():"")).join("\n");
+  const L=["📋 *PREVISIÓN DE FIESTAS 2026*","👤 *"+S.sup+"*",""];
+  mios().forEach((i,n)=>{const x=S.r[i];
+    if(n)L.push("──────────");
+    L.push("🏥 *"+DATOS[i][0]+"*");
+    x.d.forEach((d,k)=>L.push("▪️ *"+DIAS[k][0]+":* "+(d.no?"🚫 No trabaja":"Mañana "+d.v[0]+" · Tarde "+d.v[1]+" · Noche "+d.v[2])));
+    if(x.obs.trim())L.push("📝 _"+x.obs.trim()+"_");
+    L.push("")});
+  L.push("✅ Cargado en la planilla");
+  return L.join("\n");
 }
 function revisar(){
   const m=mios();
-  app.innerHTML=`<h1>3. Revisá antes de enviar</h1><p>Así va a quedar en la planilla. Deslizá la tabla hacia el costado 👉</p>
-  <div class="scroll"><table><tr><th rowspan="2">SERVICIO</th><th rowspan="2">SUPERVISOR</th><th rowspan="2">EQUIPO</th>${DIAS.map(d=>`<th colspan="3">${d[0]}</th>`).join("")}<th rowspan="2">OBSERVACIONES</th></tr>
-  <tr>${DIAS.map(()=>T.map(t=>`<th>${t}</th>`).join("")).join("")}</tr>
-  ${m.map(i=>`<tr><td>${esc(DATOS[i][0])}</td><td>${esc(S.sup)}</td><td>${esc(DATOS[i][2])}</td>${S.r[i].d.map(d=>T.map((t,j)=>`<td>${valor(d,j)}</td>`).join("")).join("")}<td>${esc(S.r[i].obs)}</td></tr>`).join("")}</table></div>
-  <button class="main" id="env">✅ Confirmar y enviar</button><button id="atras">Corregir</button><p id="est" class="err" role="status"></p>`;
+  app.innerHTML=`<h1>3. Revisá antes de enviar</h1><p>Fijate que esté todo bien. Si hay un error, tocá <b>Corregir</b>.</p>
+  ${m.map(i=>`<div class="res"><h2>🏥 ${esc(DATOS[i][0])}</h2>${S.r[i].d.map((d,k)=>`<div class="l"><b>${DIAS[k][0]}</b>${d.no?`<span class="no">🚫 No trabaja</span>`:`<span>Mañana ${d.v[0]} · Tarde ${d.v[1]} · Noche ${d.v[2]}</span>`}</div>`).join("")}${S.r[i].obs.trim()?`<div class="ob">📝 ${esc(S.r[i].obs.trim())}</div>`:""}</div>`).join("")}
+  <p id="est" class="err" role="status"></p><button id="atras">Corregir</button>
+  <div class="barra"><div><button class="main" id="env">✅ Confirmar y enviar</button></div></div>`;
   on("#atras","click",()=>ir("lista"));
   on("#env","click",b=>{
-    const est=app.querySelector("#est");b.disabled=true;est.style.color="#14262e";est.textContent="Enviando, esperá un momento...";
+    const est=app.querySelector("#est");b.disabled=true;b.textContent="Enviando...";est.style.color="#14262e";est.textContent="Enviando, esperá un momento...";
     const filas=m.map(i=>({servicio:DATOS[i][0],valores:S.r[i].d.flatMap(d=>T.map((t,j)=>valor(d,j))),obs:S.r[i].obs.trim()}));
-    const fin=ok=>{b.disabled=false;
+    const fin=ok=>{b.disabled=false;b.textContent="✅ Confirmar y enviar";
       if(ok){app.innerHTML=`<h1>✅ ¡Listo, ${esc(S.sup)}!</h1><p>Tu previsión quedó cargada. Gracias.</p><p>Si tenés que corregir algo, volvé a entrar al link: vas a ver lo que cargaste.</p><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(mensaje())}">📲 Mandar también el resumen por WhatsApp (opcional)</a>`;S.r={};S.extra=[];S.vista="inicio";try{localStorage.removeItem("fiestas")}catch(e){}scrollTo(0,0)}
       else{est.style.color="#b3261e";est.textContent="⚠ No se pudo enviar. Revisá tu internet y tocá de nuevo Confirmar y enviar."}};
     fetch(API,{method:"POST",body:JSON.stringify({sup:S.sup,filas})}).then(r=>r.text()).then(t=>fin(t.trim()==="OK")).catch(()=>fin(false));
