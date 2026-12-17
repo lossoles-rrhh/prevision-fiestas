@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Previsión de fiestas - Los Soles</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#eef4f6;color:#14262e;font-size:17px}
+main{max-width:520px;margin:auto;padding:14px 12px 40px}
+h1{font-size:22px;margin:8px 0}p{margin:6px 0}
+.card{background:#fff;border-radius:14px;padding:12px;margin:12px 0;box-shadow:0 1px 4px #0002}
+button,select,input,textarea{font:inherit;box-sizing:border-box;border:1px solid #9fb6bf;border-radius:10px;background:#fff;color:inherit}
+button,select{min-height:48px;padding:8px 12px;width:100%;margin:4px 0}
+.main{background:#0b6e4f;color:#fff;border:0;font-weight:700}
+.sv{text-align:left}.ok{background:#dff3e6;border-color:#0b6e4f}
+.day{border-top:2px solid #92cddc;padding-top:8px;margin-top:10px}
+.turnos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.turnos label{text-align:center;font-size:14px;font-weight:700}
+.turnos input{width:100%;height:52px;text-align:center;font-size:22px}
+.night input{background:#fff7a8}
+.no.sel{background:#b3261e;color:#fff}
+textarea{width:100%;padding:8px;margin-top:6px}
+h2{font-size:16px;margin:0 0 6px}.svc.ok{border:2px solid #0b6e4f}.svc.falta{border:2px solid #b3261e}
+.cab,.fila{display:grid;grid-template-columns:62px 1fr 1fr 1fr 48px;gap:6px;align-items:center}
+.cab{position:sticky;top:0;background:#eef4f6;padding:6px 12px;font-size:13px;font-weight:700;text-align:center;z-index:1}
+.fila{margin:5px 0}.fila b{font-size:13px}.fila input{height:46px;width:100%;text-align:center;font-size:20px;min-width:0}
+.fila .tn{background:#fff7a8}.x{min-height:46px;padding:0;margin:0}.x.sel{background:#b3261e}
+.cerr{grid-column:span 3;text-align:center;color:#b3261e;font-weight:700}.rep{min-height:40px;font-size:15px}
+.nota{font-size:13px;background:#fff1c2;padding:4px 6px;border-radius:6px}.prog{font-weight:700;color:#0b6e4f}
+.demo{background:#fff1c2;padding:8px;border-radius:8px;font-size:14px}
+.wa{display:block;text-align:center;background:#0b6e4f;color:#fff;font-weight:700;border-radius:10px;padding:13px;margin:8px 0;text-decoration:none}
+.err{color:#b3261e;font-weight:700}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:12px;background:#fff}
+td,th{border:1px solid #888;padding:4px 6px;white-space:nowrap;text-align:center}
+</style></head><body><main>
+<div id="app"><h1>🎄 Previsión de fiestas</h1><p>Cargando servicios...</p></div></main>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxxXPxwdu4lmJ_jNmAAeyYk4vE-sZ_i4-PrTlXH0HrmlUMXnx-K38jswinBtK7wuZUjoQ/exec";
+let DATOS=[];
+const DIAS=[["Jue 24/12","Jueves 24/12"],["Vie 25/12","Viernes 25/12 (feriado)"],["Jue 31/12","Jueves 31/12"],["Vie 1/1","Viernes 1/1/2027 (feriado)"]];
+const T=["TM","TT","TN"],NOM=["Mañana","Tarde","Noche"];
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let S={sup:"",extra:[],r:{},vista:"inicio",i:null};
+try{S=JSON.parse(localStorage.getItem("fiestas"))||S}catch(e){}
+function guardar(){try{localStorage.setItem("fiestas",JSON.stringify(S))}catch(e){}}
+const vacio=i=>{const p=DATOS[i][4]||[];return {d:DIAS.map((_,k)=>{const v=[0,1,2].map(j=>String(p[k*3+j]??""));return v.every(x=>x.toUpperCase()==="NO")?{v:["","",""],no:true}:{v:v.map(x=>/^\d+$/.test(x)?x:""),no:false}}),obs:DATOS[i][3]||""}};
+const R=i=>S.r[i]||(S.r[i]=vacio(i));
+const diaOk=x=>x.no||x.v.every(v=>v!=="");
+const listo=i=>S.r[i]&&S.r[i].d.every(diaOk);
+const mios=()=>[...new Set([...DATOS.map((s,i)=>s[1]===S.sup&&S.sup?i:-1).filter(i=>i>=0),...S.extra])];
+const valor=(x,t)=>x.no?"NO":x.v[t];
+function ir(v,i){S.vista=v;S.i=i??null;dibujar();scrollTo(0,0)}
+function on(sel,ev,f){app.querySelectorAll(sel).forEach(e=>e.addEventListener(ev,()=>f(e)))}
+function dibujar(){guardar();({inicio,lista,revisar}[S.vista]||inicio)()}
+function inicio(){
+  const sups=[...new Set(DATOS.map(s=>s[1]).filter(Boolean))].sort();
+  app.innerHTML=`<h1>🎄 Previsión de fiestas</h1><p>Informá cuántas personas trabajan en cada servicio.</p>
+  <div class="card"><b>1. Elegí tu nombre</b><select id="sup"><option value="">Tocá acá</option>${sups.map(s=>`<option ${s===S.sup?"selected":""}>${esc(s)}</option>`).join("")}</select>
+  <button class="main" id="ir">Seguir</button><p class="err" id="err"></p></div>`;
+  on("#ir","click",()=>{const v=app.querySelector("#sup").value;if(!v){app.querySelector("#err").textContent="Elegí tu nombre.";return}
+    if(v!==S.sup){S.sup=v;S.extra=[];S.r={}}ir("lista")});
+}
+function lista(){
+  const m=mios(),y=scrollY;
+  const fila=(i,d,k)=>`<div class="fila ${d.no?"off":""}"><b>${DIAS[k][0]}</b>
+    ${d.no?`<span class="cerr">No trabaja</span>`:T.map((t,j)=>`<input class="${j===2?"tn":""}" inputmode="numeric" maxlength="3" placeholder="${t}" data-s="${i}" data-k="${k}" data-j="${j}" value="${d.v[j]}" aria-label="${esc(DATOS[i][0])} ${DIAS[k][1]} ${NOM[j]}">`).join("")}
+    <button class="x ${d.no?"sel":""}" data-s="${i}" data-no="${k}" aria-label="No trabaja ${DIAS[k][1]}">🚫</button></div>`;
+  app.innerHTML=`<h1>🎄 Previsión de fiestas</h1><p><b>${esc(S.sup)}</b>: completá tus <b>${m.length}</b> servicios. Poné cuántas personas van en cada turno (0 si no va nadie). Si un día no se trabaja, tocá 🚫.</p>
+  <p id="prog" class="prog"></p>
+  <div class="cab"><span></span><span>Mañana</span><span>Tarde</span><span>Noche</span><span></span></div>
+  ${m.map(i=>{const x=R(i);return `<div class="card svc ${listo(i)?"ok":""}" id="c${i}"><h2><span>${listo(i)?"✅":"⬜"}</span> ${esc(DATOS[i][0])}</h2>
+    ${x.d.map((d,k)=>fila(i,d,k)).join("")}
+    <button class="rep" data-rep="${i}">Repetir el 24/12 en todas las fechas</button>
+    <textarea rows="1" data-obs="${i}" placeholder="Observaciones (horarios, cambios)">${esc(x.obs)}</textarea></div>`}).join("")}
+  <div class="card"><b>¿Falta un servicio?</b><select id="otro"><option value="">Agregar otro</option>${DATOS.map((s,i)=>m.includes(i)?"":`<option value="${i}">${esc(s[0])}</option>`).join("")}</select></div>
+  <p class="err" id="err"></p><button class="main" id="rev">Revisar y enviar</button><button id="atras">Cambiar nombre</button>`;
+  const prog=()=>{const n=m.filter(listo).length;app.querySelector("#prog").textContent=`Completaste ${n} de ${m.length}`};prog();
+  const marca=i=>{const c=app.querySelector("#c"+i);c.classList.toggle("ok",!!listo(i));if(listo(i))c.classList.remove("falta");c.querySelector("h2 span").textContent=listo(i)?"✅":"⬜";prog()};
+  on("input[data-s]","input",e=>{e.value=e.value.replace(/\D/g,"");R(+e.dataset.s).d[e.dataset.k].v[e.dataset.j]=e.value;guardar();marca(+e.dataset.s)});
+  on("[data-no]","click",b=>{const d=R(+b.dataset.s).d[b.dataset.no];d.no=!d.no;lista()});
+  on("[data-rep]","click",b=>{const x=R(+b.dataset.rep);if(!diaOk(x.d[0])){alerta(b,"Primero completá el 24/12 de ese servicio.");return}x.d=x.d.map(()=>JSON.parse(JSON.stringify(x.d[0])));lista()});
+  on("[data-obs]","input",e=>{R(+e.dataset.obs).obs=e.value;guardar()});
+  on("#otro","change",x=>{if(x.value){S.extra.push(+x.value);lista();app.querySelector("#c"+x.value).scrollIntoView()}});
+  on("#rev","click",()=>{const f=m.find(i=>!listo(i));if(f!==undefined){app.querySelector("#err").textContent="Falta completar los servicios marcados en rojo.";m.forEach(i=>app.querySelector("#c"+i).classList.toggle("falta",!listo(i)));app.querySelector("#c"+f).scrollIntoView({block:"center"});return}ir("revisar")});
+  on("#atras","click",()=>ir("inicio"));
+  guardar();scrollTo(0,y);
+}
+function alerta(b,t){let e=b.parentNode.querySelector(".err");if(!e){e=document.createElement("p");e.className="err";b.after(e)}e.textContent=t}
+function mensaje(){
+  return "📋 *PREVISIÓN DE FIESTAS*\n👤 "+S.sup+"\n(Mañana / Tarde / Noche)\n"+mios().map(i=>"\n🏥 *"+DATOS[i][0]+"*\n"+
+    S.r[i].d.map((d,k)=>DIAS[k][0]+": "+(d.no?"No trabaja":d.v.join(" / "))).join("\n")+(S.r[i].obs.trim()?"\nObs: "+S.r[i].obs.trim():"")).join("\n");
+}
+function revisar(){
+  const m=mios();
+  app.innerHTML=`<h1>3. Revisá antes de enviar</h1><p>Así va a quedar en la planilla. Deslizá la tabla hacia el costado 👉</p>
+  <div class="scroll"><table><tr><th rowspan="2">SERVICIO</th><th rowspan="2">SUPERVISOR</th><th rowspan="2">EQUIPO</th>${DIAS.map(d=>`<th colspan="3">${d[0]}</th>`).join("")}<th rowspan="2">OBSERVACIONES</th></tr>
+  <tr>${DIAS.map(()=>T.map(t=>`<th>${t}</th>`).join("")).join("")}</tr>
+  ${m.map(i=>`<tr><td>${esc(DATOS[i][0])}</td><td>${esc(S.sup)}</td><td>${esc(DATOS[i][2])}</td>${S.r[i].d.map(d=>T.map((t,j)=>`<td>${valor(d,j)}</td>`).join("")).join("")}<td>${esc(S.r[i].obs)}</td></tr>`).join("")}</table></div>
+  <button class="main" id="env">✅ Confirmar y enviar</button><button id="atras">Corregir</button><p id="est" class="err" role="status"></p>`;
+  on("#atras","click",()=>ir("lista"));
+  on("#env","click",b=>{
+    const est=app.querySelector("#est");b.disabled=true;est.style.color="#14262e";est.textContent="Enviando, esperá un momento...";
+    const filas=m.map(i=>({servicio:DATOS[i][0],valores:S.r[i].d.flatMap(d=>T.map((t,j)=>valor(d,j))),obs:S.r[i].obs.trim()}));
+    const fin=ok=>{b.disabled=false;
+      if(ok){app.innerHTML=`<h1>✅ ¡Listo, ${esc(S.sup)}!</h1><p>Tu previsión quedó cargada. Gracias.</p><p>Si tenés que corregir algo, volvé a entrar al link: vas a ver lo que cargaste.</p><a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(mensaje())}">📲 Mandar también el resumen por WhatsApp (opcional)</a>`;S.r={};S.extra=[];S.vista="inicio";try{localStorage.removeItem("fiestas")}catch(e){}scrollTo(0,0)}
+      else{est.style.color="#b3261e";est.textContent="⚠ No se pudo enviar. Revisá tu internet y tocá de nuevo Confirmar y enviar."}};
+    fetch(API,{method:"POST",body:JSON.stringify({sup:S.sup,filas})}).then(r=>r.text()).then(t=>fin(t.trim()==="OK")).catch(()=>fin(false));
+  });
+}
+function arrancar(){app.innerHTML="<h1>🎄 Previsión de fiestas</h1><p>Cargando servicios...</p>";
+  fetch(API+"?datos=1").then(r=>r.json()).then(d=>{DATOS=d;
+    if(S.sup&&!DATOS.some(x=>x[1]===S.sup))S={sup:"",extra:[],r:{},vista:"inicio",i:null};
+    S.extra=(S.extra||[]).filter(i=>i<DATOS.length);dibujar()})
+  .catch(()=>{app.innerHTML='<h1>🎄 Previsión de fiestas</h1><p class="err">No se pudo cargar. Revisá tu internet.</p><button class="main" id="re">Reintentar</button>';app.querySelector("#re").onclick=arrancar})}
+arrancar();
+</script></body></html>
